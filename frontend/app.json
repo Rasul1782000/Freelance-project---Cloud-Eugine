@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "Expert Marketplace",
+    "slug": "expert-marketplace",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "resizeMode": "cover",
+      "backgroundColor": "#7C3AED"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.expertmarketplace.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#4F46E5"
+      },
+      "package": "com.expertmarketplace.app"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "@stripe/stripe-react-native",
+        {
+          "merchantIdentifier": "merchant.com.expertmarketplace.app",
+          "enableGooglePay": false
+        }
+      ],
+      "expo-status-bar"
+    ],
+    "extra": {
+      "EXPO_PUBLIC_API_TIMEOUT": "15000",
+      "EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY": "",
+      "EXPO_PUBLIC_ENABLE_PAYMENTS": "true",
+      "EXPO_PUBLIC_ENABLE_NOTIFICATIONS": "true"
+    }
+  }
+}

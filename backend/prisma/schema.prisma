@@ -1,0 +1,569 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String
+  role      String   @default("CLIENT")
+  isActive  Boolean  @default(true)
+  isVerified Boolean @default(false)
+  emailVerificationToken String?
+  emailVerifiedAt        DateTime?
+  resetPasswordToken     String?
+  resetPasswordExpires   DateTime?
+  timezone  String   @default("UTC")
+  phone     String?
+  avatar    String?
+  bio       String?
+  fitnessGoals      String   @default("[]")
+  fitnessLevel      String   @default("BEGINNER")
+  preferredTraining String   @default("[]")
+  accessCode        String?
+  dateOfBirth       DateTime?
+  height            Float?
+  weight            Float?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  trainerProfile      TrainerProfile?
+  expertProfile       ExpertProfile?
+  clientProfile       ClientProfile?
+  sentMessages        Message[]       @relation("SentMessages")
+  sessionsAsClient    TrainingSession[] @relation("ClientSessions")
+  reviewsGiven        Review[]        @relation("Reviewer")
+  reviewsAsSeeker     Review[]        @relation("SeekerReviews")
+  notifications       Notification[]
+  programEnrollments  ProgramEnrollment[]
+  completedWorkouts   CompletedWorkout[]
+  bodyMeasurements    BodyMeasurement[]
+  conversationAsUser1 Conversation[]  @relation("User1Conversations")
+  conversationAsUser2 Conversation[]  @relation("User2Conversations")
+  conversationsAsSeeker Conversation[] @relation("SeekerConversations")
+  groupClassBookings GroupClassBooking[]
+  consultationsAsSeeker Consultation[] @relation("SeekerConsultations")
+}
+
+model ClientProfile {
+  id            Int    @id @default(autoincrement())
+  userId        Int    @unique
+  user          User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  injuries      String @default("[]")
+  availableEquipment String @default("[]")
+  trainerId     Int?
+  trainer       TrainerProfile? @relation(fields: [trainerId], references: [id])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model TrainerProfile {
+  id                  Int      @id @default(autoincrement())
+  userId              Int      @unique
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio                 String?
+  yearsOfExperience   Int      @default(0)
+  location            String?
+  languages           String   @default("[]")
+  website             String?
+  certifications      String   @default("[]")
+  specializations     String   @default("[]") 
+  trainingStyle       String?
+  trainingFormats     String   @default("[]")
+  hourlyRate          Float    @default(0)
+  rating              Float    @default(0)
+  totalSessions       Int      @default(0)
+  totalClients        Int      @default(0)
+  totalReviews        Int      @default(0)
+  coverImage          String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  weeklyAvailability  WeeklyAvailability[]
+  customAvailability  CustomAvailability[]
+  trainingSessions    TrainingSession[] @relation("TrainerSessions")
+  programs            TrainingProgram[]
+  clients             ClientProfile[]
+  reviewsReceived     Review[]         @relation("ReviewedTrainer")
+  groupClasses        GroupClass[]
+  verification        TrainerVerification?
+  payouts             Payout[]
+}
+
+model TrainerVerification {
+  id            Int      @id @default(autoincrement())
+  trainerId     Int      @unique
+  trainer       TrainerProfile @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  idDocument    String?
+  credentials   String?
+  status        String   @default("PENDING")
+  reviewedBy    Int?
+  reviewNote    String?
+  submittedAt   DateTime @default(now())
+  reviewedAt    DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model ExpertProfile {
+  id                  Int      @id @default(autoincrement())
+  userId              Int      @unique
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio                 String?
+  yearsOfExperience   Int      @default(0)
+  company             String?
+  location            String?
+  website             String?
+  linkedIn            String?
+  certifications      String   @default("[]")
+  categories          String   @default("[]")
+  languages           String   @default("[]")
+  rating              Float    @default(0)
+  totalConsultations  Int      @default(0)
+  totalReviews        Int      @default(0)
+  responseTime        Int?
+  hourlyRate          Float    @default(0)
+  coverImage          String?
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  consultations       Consultation[]    @relation("ExpertConsultations")
+  weeklyAvailability  WeeklyAvailability[]
+  customAvailability  CustomAvailability[]
+  verification        ExpertVerification?
+  posts               Post[]
+  reviewsReceived     Review[]          @relation("ReviewedExpert")
+  conversationsAsExpert Conversation[]
+  payouts             Payout[]
+}
+
+model ExpertVerification {
+  id            Int      @id @default(autoincrement())
+  expertId      Int      @unique
+  expert        ExpertProfile @relation(fields: [expertId], references: [id], onDelete: Cascade)
+  idDocument    String?
+  credentials   String?
+  status        String   @default("PENDING")
+  reviewedBy    Int?
+  reviewNote    String?
+  submittedAt   DateTime @default(now())
+  reviewedAt    DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Consultation {
+  id              Int       @id @default(autoincrement())
+  seekerId        Int
+  seeker          User      @relation("SeekerConsultations", fields: [seekerId], references: [id])
+  expertId        Int
+  expert          ExpertProfile @relation("ExpertConsultations", fields: [expertId], references: [id])
+  type            String
+  status          String    @default("PENDING")
+  price           Float     @default(0)
+  commission      Float     @default(0)
+  message         String?
+  scheduledAt     DateTime?
+  completedAt     DateTime?
+  cancelReason    String?
+  stripePaymentIntentId String?
+  stripeTransferId      String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  review          Review?
+  payment         Payment?
+  conversation    Conversation?
+}
+
+model Post {
+  id        Int      @id @default(autoincrement())
+  expertId  Int
+  expert    ExpertProfile @relation(fields: [expertId], references: [id], onDelete: Cascade)
+  content   String
+  mediaUrl  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model FitnessCategory {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  icon        String?
+  sortOrder   Int      @default(0)
+  parentId    Int?
+  parent      FitnessCategory? @relation("FitnessCategoryHierarchy", fields: [parentId], references: [id])
+  children    FitnessCategory[] @relation("FitnessCategoryHierarchy")
+  groupClasses GroupClass[]
+}
+
+model WeeklyAvailability {
+  id         Int    @id @default(autoincrement())
+  trainerId  Int?
+  trainer    TrainerProfile? @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  expertId   Int?
+  expert     ExpertProfile? @relation(fields: [expertId], references: [id], onDelete: Cascade)
+  dayOfWeek  Int
+  startTime  String
+  endTime    String
+  isActive   Boolean @default(true)
+
+  @@unique([trainerId, dayOfWeek, startTime, endTime])
+  @@unique([expertId, dayOfWeek, startTime, endTime])
+}
+
+model CustomAvailability {
+  id        Int      @id @default(autoincrement())
+  trainerId Int?
+  trainer   TrainerProfile? @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  expertId  Int?
+  expert    ExpertProfile? @relation(fields: [expertId], references: [id], onDelete: Cascade)
+  date      String
+  startTime String
+  endTime   String
+  isBooked  Boolean  @default(false)
+
+  @@unique([trainerId, date, startTime, endTime])
+  @@unique([expertId, date, startTime, endTime])
+}
+
+model TrainingSession {
+  id              Int       @id @default(autoincrement())
+  clientId        Int
+  client          User      @relation("ClientSessions", fields: [clientId], references: [id])
+  trainerId       Int
+  trainer         TrainerProfile @relation("TrainerSessions", fields: [trainerId], references: [id])
+  programId       Int?
+  program         TrainingProgram? @relation(fields: [programId], references: [id])
+  type            String    @default("PERSONAL")
+  status          String    @default("SCHEDULED")
+  message         String?
+  scheduledAt     DateTime?
+  duration        Int       @default(60)
+  price           Float     @default(0)
+  notes           String?
+  clientNotes     String?
+  completedAt     DateTime?
+  cancelReason    String?
+  stripePaymentIntentId String?
+  stripeTransferId      String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  review      Review?
+  payment     Payment?
+  workout     CompletedWorkout?
+  conversation Conversation?
+}
+
+model TrainingProgram {
+  id              Int      @id @default(autoincrement())
+  trainerId       Int
+  trainer         TrainerProfile @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  name            String
+  description     String?
+  goal            String   @default("STRENGTH")
+  level           String   @default("INTERMEDIATE")
+  durationWeeks   Int      @default(8)
+  sessionsPerWeek Int      @default(4)
+  price           Float    @default(0)
+  thumbnail       String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  weeks              ProgramWeek[]
+  enrollments        ProgramEnrollment[]
+  sessions           TrainingSession[]
+  completedWorkouts  CompletedWorkout[]
+}
+
+model ProgramEnrollment {
+  id        Int      @id @default(autoincrement())
+  programId Int
+  program   TrainingProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status    String   @default("ACTIVE")
+  startedAt DateTime @default(now())
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+
+  @@unique([programId, userId])
+}
+
+model ProgramWeek {
+  id            Int      @id @default(autoincrement())
+  programId     Int
+  program       TrainingProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+  weekNumber    Int
+  focus         String?
+  createdAt     DateTime @default(now())
+
+  days ProgramDay[]
+}
+
+model ProgramDay {
+  id        Int      @id @default(autoincrement())
+  weekId    Int
+  week      ProgramWeek @relation(fields: [weekId], references: [id], onDelete: Cascade)
+  dayNumber Int
+  name      String?
+  createdAt DateTime @default(now())
+
+  exercises ProgramExercise[]
+}
+
+model ProgramExercise {
+  id            Int      @id @default(autoincrement())
+  dayId         Int
+  day           ProgramDay @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  exerciseId    Int
+  exercise      Exercise @relation(fields: [exerciseId], references: [id])
+  order         Int
+  sets          Int      @default(3)
+  reps          String   @default("8-12")
+  restSeconds   Int      @default(90)
+  rpe           Int?
+  notes         String?
+  createdAt     DateTime @default(now())
+}
+
+model Exercise {
+  id            Int      @id @default(autoincrement())
+  name          String   @unique
+  slug          String   @unique
+  category      String   @default("STRENGTH")
+  muscleGroup   String   @default("FULL_BODY")
+  equipment     String   @default("BODYWEIGHT")
+  difficulty    String   @default("BEGINNER")
+  instructions  String?
+  videoUrl      String?
+  imageUrl      String?
+  isCompound    Boolean  @default(true)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  programExercises ProgramExercise[]
+  completedExercises CompletedExercise[]
+}
+
+model CompletedWorkout {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId Int?    @unique
+  session   TrainingSession? @relation(fields: [sessionId], references: [id])
+  programId Int?
+  program   TrainingProgram? @relation(fields: [programId], references: [id])
+  date      DateTime @default(now())
+  duration  Int      @default(0)
+  rpe       Int?
+  notes     String?
+  createdAt DateTime @default(now())
+
+  exercises CompletedExercise[]
+}
+
+model CompletedExercise {
+  id              Int      @id @default(autoincrement())
+  workoutId       Int
+  workout         CompletedWorkout @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  exerciseId      Int
+  exercise        Exercise @relation(fields: [exerciseId], references: [id])
+  order           Int
+  setsCompleted   String   @default("[]")
+  totalVolume     Float    @default(0)
+  isPR            Boolean  @default(false)
+  notes           String?
+  createdAt       DateTime @default(now())
+}
+
+model BodyMeasurement {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @default(now())
+  weight    Float?
+  bodyFat   Float?
+  chest     Float?
+  waist     Float?
+  hips      Float?
+  bicep     Float?
+  thigh     Float?
+  neck      Float?
+  notes     String?
+  createdAt DateTime @default(now())
+}
+
+model GroupClass {
+  id          Int      @id @default(autoincrement())
+  trainerId   Int
+  trainer     TrainerProfile @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  categoryId  Int?
+  category    FitnessCategory? @relation(fields: [categoryId], references: [id])
+  startTime   DateTime
+  endTime     DateTime
+  capacity    Int      @default(20)
+  price       Float    @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  bookings GroupClassBooking[]
+}
+
+model GroupClassBooking {
+  id         Int      @id @default(autoincrement())
+  classId    Int
+  class      GroupClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status     String   @default("CONFIRMED")
+  createdAt  DateTime @default(now())
+
+  @@unique([classId, userId])
+}
+
+// KEEP existing models that still work: Payment, Review, Notification, Conversation, Message, Payout, PromoCode
+
+model Payment {
+  id                Int      @id @default(autoincrement())
+  sessionId         Int?     @unique
+  session           TrainingSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  consultationId    Int?     @unique
+  consultation      Consultation? @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  amount            Float
+  commission        Float    @default(0)
+  commissionRate    Float    @default(0)
+  netAmount         Float
+  stripePaymentIntentId String?
+  stripeTransferId      String?
+  status            String   @default("PENDING")
+  refundAmount      Float    @default(0)
+  refundReason      String?
+  paidAt            DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  sessionId Int?     @unique
+  session   TrainingSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  consultationId Int? @unique
+  consultation   Consultation? @relation(fields: [consultationId], references: [id], onDelete: Cascade)
+  clientId  Int?
+  client    User?    @relation("Reviewer", fields: [clientId], references: [id])
+  trainerId Int?
+  trainer   TrainerProfile? @relation("ReviewedTrainer", fields: [trainerId], references: [id])
+  seekerId  Int?
+  seeker    User?    @relation("SeekerReviews", fields: [seekerId], references: [id])
+  expertId  Int?
+  expert    ExpertProfile? @relation("ReviewedExpert", fields: [expertId], references: [id])
+  rating    Int
+  description String?
+  isFlagged Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String?
+  data      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Conversation {
+  id          Int      @id @default(autoincrement())
+  user1Id     Int
+  user1       User     @relation("User1Conversations", fields: [user1Id], references: [id])
+  user2Id     Int
+  user2       User     @relation("User2Conversations", fields: [user2Id], references: [id])
+  sessionId   Int?    @unique
+  session     TrainingSession? @relation(fields: [sessionId], references: [id])
+  seekerId    Int?
+  seeker      User?    @relation("SeekerConversations", fields: [seekerId], references: [id])
+  expertId    Int?
+  expert      ExpertProfile? @relation(fields: [expertId], references: [id])
+  consultationId Int? @unique
+  consultation   Consultation? @relation(fields: [consultationId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  messages Message[]
+
+  @@unique([user1Id, user2Id])
+  @@unique([seekerId, expertId])
+}
+
+model Message {
+  id             Int      @id @default(autoincrement())
+  conversationId Int
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       Int
+  sender         User     @relation("SentMessages", fields: [senderId], references: [id])
+  type           String   @default("TEXT")
+  content        String?
+  fileUrl        String?
+  fileType       String?
+  readAt         DateTime?
+  createdAt      DateTime @default(now())
+}
+
+model PlatformCommission {
+  id         Int      @id @default(autoincrement())
+  name       String
+  percentage Float    @default(0)
+  flatFee    Float    @default(0)
+  isGlobal   Boolean  @default(true)
+  trainerId  Int?
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Payout {
+  id              Int      @id @default(autoincrement())
+  trainerId       Int?
+  trainer         TrainerProfile? @relation(fields: [trainerId], references: [id], onDelete: Cascade)
+  expertId        Int?
+  expert          ExpertProfile? @relation(fields: [expertId], references: [id], onDelete: Cascade)
+  amount          Float
+  stripeTransferId String?
+  status          String   @default("PENDING")
+  periodStart     DateTime?
+  periodEnd       DateTime?
+  paidAt          DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model PromoCode {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique
+  discountPercent Int  @default(0)
+  discountAmount  Float @default(0)
+  maxUses     Int?
+  usedCount   Int      @default(0)
+  expiresAt   DateTime?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}

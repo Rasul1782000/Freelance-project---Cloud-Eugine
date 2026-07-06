@@ -1,0 +1,16 @@
+import app from "./app.js";
+import { env } from "./config/env.js";
+
+const start = async () => {
+  try {
+    app.listen(env.PORT, "0.0.0.0", () => {
+      console.log(`Server running on port ${env.PORT} in ${env.NODE_ENV} mode`);
+      console.log(`Health check: http://localhost:${env.PORT}/api/health`);
+    });
+  } catch (error) {
+    console.error("Failed to start server:", error);
+    process.exit(1);
+  }
+};
+
+start();

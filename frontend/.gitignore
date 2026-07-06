@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.expo/
+*.log
+.DS_Store
+
+# Environment variables
+.env
+.env.local
+.env.production
+.env.development
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Secrets
+*.key
+*.pem
+*.cert
+secrets/
